@@ -401,9 +401,10 @@ function formsOf(rgba) {
     samples: samplesOf(rgba, ct),
     plte: null,
     trns,
-    // No 'brute' filter screen: measured on the practice set it costs ~3.4 s
-    // for ~3,200 points over the whole set — too dear under a 60 s wall.
-    filters: [0, 1, 2, 4, 'minsum', 'pairs'],
+    // 'brute' filter screen: measured on the practice set it costs ~1.1 s of
+    // CPU for ~+2,900 points over the whole set (it rescues the grey theme
+    // in particular) — cheap enough to keep under the 60 s wall.
+    filters: [0, 1, 2, 4, 'minsum', 'pairs', 'brute'],
   });
   return forms;
 }
