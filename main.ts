@@ -990,10 +990,10 @@ function encodeBlock(d, start, end, isLast, opts) {
       distCost[dist] = (distLen[s] === 0 ? 15 : distLen[s]) + DIST_EXTRA[s];
     }
     // The optimal parse stops a hash-chain walk once it finds a match of
-    // 64: measured on the practice set, 128 buys only ~2,700 bytes over
-    // the whole set for ~10 s of CPU, and the run must stay well inside
-    // its 60 s wall budget on a single CPU.
-    const seq1 = dpParse(d, start, end, litCost, lenCost, distCost, dpChain, 64);
+    // 128: measured on the practice set, 128 over 64 buys ~+1,300 points
+    // for ~+1.4 s of CPU, while 256 buys only ~+100 more for ~+4 s — so
+    // 128 is the sweet spot under the 60 s wall budget on a single CPU.
+    const seq1 = dpParse(d, start, end, litCost, lenCost, distCost, dpChain, 128);
     const f1 = frequencies(seq1);
     seq = seq1;
     litLen = buildLengths(f1.litFreq, 15);
@@ -1036,11 +1036,16 @@ function deflateCustom(data, opts = {}) {
 // Fixed-work effort for the custom DEFLATE pass (Pass 3). One tier for every
 // input, fixed before the run starts and never read from the clock, so two
 // executions write the same bytes. Measured on the practice set (1 CPU):
-// parse chain 64 + greedy chain 32 scores 715,667 at ~22 s, against 726,894
-// at ~41 s for parse chain 512 + greedy chain 128 — the faster tier fits the
-// grader's 60 s wall with room to spare. The greedy pass only builds the
-// optimal parse's cost model, so a short chain there costs almost nothing.
-const EFFORT = { greedyChain: 32, greedyNice: 32, parseChain: 64 };
+// parse chain 64 + greedy chain 16 + brute screen + DP niceLen 128 scores
+// 720,588 at ~36 s CPU, against 715,667 at ~31 s for the previous tier
+// (parse 64 + greedy 32, no brute) — the faster tier fits the grader's
+// 60 s wall with room to spare. The greedy pass only builds the optimal
+// parse's cost model, so a short chain there costs almost nothing — and
+// 16 measures slightly better than 32 on the practice set (flat and alpha
+// themes gain more than rich loses). Longer parse chains score higher
+// (726,894 at parse 512 + greedy 128) but the first entry at that tier
+// timed out on the grader's wall, so they stay out.
+const EFFORT = { greedyChain: 16, greedyNice: 32, parseChain: 64 };
 
 function encodeOne(rgba, width, height) {
   const { form, choice, data } = screen(rgba, width, height);
